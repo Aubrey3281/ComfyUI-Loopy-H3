@@ -122,6 +122,21 @@ the timeline into a circle on its own.
   model (the example workflow routes it through `ImageScaleToTotalPixels`); a size
   mismatch makes the loop seam flicker.
 
+### If you also use the official `h3-prompt-writing` skill
+
+MiniMax ships an official prompt skill for H3 covering all five modes. Its FL2VA recipe
+assumes **distinct** start/end images and an arrival-style ending — for loop generation
+this section takes precedence:
+
+- Skip its "first-frame state → … → progressively narrowing differences → last-frame
+  state" path. That decelerating landing is exactly what produces the near-static tail
+  trimmed above; write ongoing periodic motion instead.
+- Skip its strict format too (the Picture 1/Picture 2 alignment line, the
+  `integrated_multimodal_description` / `overall_soundscape` / `non_diegetic_music`
+  fields, `[Shot N]` numbering, `S.SS` timing marks). That structure targets multi-shot
+  narration; a loop is a single shot and needs one plain-prose paragraph — subject,
+  cyclic motion, style, shot type.
+
 Example prompt from the official repo:
 
 ```text

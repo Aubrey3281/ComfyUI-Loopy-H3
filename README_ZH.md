@@ -48,6 +48,17 @@ git clone https://github.com/Aubrey3281/ComfyUI-Loopy-H3.git
 - **首尾帧需缩放到与视频分辨率一致后再输入模型**（示例工作流中经
   `ImageScaleToTotalPixels` 处理），分辨率不一致会导致接缝处闪烁。
 
+### 与官方 `h3-prompt-writing` skill 的关系
+
+MiniMax 为 H3 提供了覆盖全部 5 种模式的官方提示词 skill。其 FL2VA 指南假设
+**首尾不同图**、动作最终"到达"末帧——循环生成以本章为准：
+
+- 不要照搬其"首帧状态 → … → 差异渐进收窄 → 末帧状态"的路径写法：这种减速着陆式
+  结尾正是需要裁掉的近静止尾段的来源；循环应写持续往复的周期动作。
+- 也不要使用其严格格式（Picture 1/Picture 2 对齐指令行、`integrated_multimodal_description`
+  / `overall_soundscape` / `non_diegetic_music` 三字段、`[Shot N]` 编号、`S.SS` 时间标记）。
+  该结构面向多镜头叙事；循环是单镜头，只需一段自然语言散文——主体、周期动作、风格、景别。
+
 官方仓库示例提示词：
 
 ```text
