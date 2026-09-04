@@ -101,6 +101,33 @@ python scripts/loop_export.py your_clip.mp4 --compare 0,1,2,3,4 --report-only
 Drops the duplicated tail, prints the same table with jump localization, and
 (optionally without `--report-only`) writes one loop-ready mp4 per cut.
 
+## Prompting tips
+
+The loop is enforced by the rolled RoPE, not by the text. As the paper observes, a base
+T2V model ignores a prompt that explicitly requests a looping scene — so don't write
+"seamless loop" or "looping video" in the prompt; it adds nothing. Instead, describe a
+scene whose motion is naturally periodic and repeatable, and the positional roll closes
+the timeline into a circle on its own.
+
+- **Pick cyclic subjects**: falling snow, drifting clouds, flowing water, flickering
+  fire, a walking or running animal, a rotating object, ocean waves, blinking lights.
+  Avoid one-shot events with a definite end (something shattering or popping, a door
+  opening, day turning to night) — they cannot wrap back to the first frame.
+- **State the visual style and the shot type** (close-up / medium shot / wide shot).
+- **fl2va specifics**: the same image is both the first and last frame, so describe
+  ongoing motion that returns to its starting state, not a transition with a beginning
+  and an end.
+- Chinese and English prompts both work (H3 uses the Qwen3-VL text encoder).
+- **Scale the first/last frame to the video resolution** before feeding it to the
+  model (the example workflow routes it through `ImageScaleToTotalPixels`); a size
+  mismatch makes the loop seam flicker.
+
+Example prompt from the official repo:
+
+```text
+An Arctic fox leaps nimbly through the snow while hunting, its white fur blending seamlessly with the snowflakes. Realistic style; a scene of winter wildlife.
+```
+
 ## Node parameters (Loopy Loop Roll)
 
 | input | default | meaning |

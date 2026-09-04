@@ -32,5 +32,27 @@ git clone https://github.com/Aubrey3281/ComfyUI-Loopy-H3.git
 `loopy_h3_measure_alphas.json`（一次性 α 探测，H3 实测为第 0 层）。同图首尾帧生成的视频最后一帧与首帧
 重复，用 Trim Analyze/Apply 裁掉即可完美循环。
 
+## 提示词技巧
+
+循环是靠 RoPE 滚动实现的，不是靠文字。论文观察到基座 T2V 模型会直接无视提示词里
+"生成循环场景"之类的请求，本移植同理——提示词里不用写"无缝循环""循环视频"，
+写了也没用；只要描述一个动作天然具有周期性、可重复的场景，位置编码滚动会自动把
+时间线首尾闭合。
+
+- **选周期性主体**：飘雪、流云、流水、火光摇曳、走/跑的动物、旋转的物体、海浪、
+  闪烁的灯。避免有明确终点的一次性事件（打碎、爆裂、开门、由昼入夜）——它们回不到第一帧。
+- **写明视觉风格和景别**（特写 / 中景 / 远景）。
+- **fl2va 特有**：首尾帧是同一张图，提示词应描述能回到初始状态的持续动作，
+  而不是一个有开头和结尾的过程。
+- 中英文提示词均可（H3 使用 Qwen3-VL 文本编码器）。
+- **首尾帧需缩放到与视频分辨率一致后再输入模型**（示例工作流中经
+  `ImageScaleToTotalPixels` 处理），分辨率不一致会导致接缝处闪烁。
+
+官方仓库示例提示词：
+
+```text
+An Arctic fox leaps nimbly through the snow while hunting, its white fur blending seamlessly with the snowflakes. Realistic style; a scene of winter wildlife.
+```
+
 需 MiniMax H3 模型（[Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)），
 4 步采样可选 LightX2V turbo LoRA。MIT 许可。
