@@ -1,0 +1,130 @@
+# ComfyUI-Loopy-H3
+
+Seamless looping video for **MiniMax H3** (fl2va) in ComfyUI — a port of
+[Loopy: Seamless Video Loop Generation via Anchored Looping Shift of Positional
+Embedding](https://arxiv.org/abs/2608.23090) ([WeChatCV/Loopy](https://github.com/WeChatCV/Loopy)).
+
+Generate dynamic wallpapers that loop perfectly: feed the same image as both the
+first and last frame, and let the anchored RoPE shift close the timeline into a circle.
+
+## How it works
+
+The official Loopy implementation (built on Wan2.2) rolls the temporal angle table
+of RoPE circularly in every DiT block except an *anchor layer*:
+
+```
+shift(block) = 0                            if block == anchor
+             = (block - 1) % (f - 1) + 1    otherwise      (f = latent frames)
+```
+
+The roll makes the last latent frame temporally adjacent to the first one, turning
+the model's linear time perception into a circle. Angle values are only permuted,
+never invented, which is why this works zero-shot on a strong base model.
+
+H3 packs `[text | cond | audio | video]` into a single sequence served by **one
+shared RoPE rotation table** (computed once per forward, used by all 50 blocks).
+The temporal roll therefore becomes a pure **row permutation** of that table:
+video rows shift by slot, first/last-frame keyframe rows follow their slots, and
+text/ref/audio rows stay fixed. No trigonometry is recomputed and every applied
+angle stays inside the trained distribution.
+
+The paper's anchor layer is *measured*, not assumed: roll one layer at a time by
+⌊T′/2⌋, rank by normalized output MSE (α), anchor = argmax. The shipped probe
+node implements this protocol. For reference: Wan2.2's anchor is layer 0,
+HunyuanVideo 1.5's is layer 2, and H3 measures to layer 0 as well.
+
+The paper also compares offset schedules: naive progressively-increasing shifts
+(what the official repo code ships) vs **grouped shifting** — splitting layers
+into α-balanced contiguous groups with one roll step per group (best zero-shot:
+cyclic smoothness 0.9878 vs 0.9818). Both are implemented; grouped is the default.
+
+## Nodes
+
+| Node | What it does |
+|---|---|
+| **Loopy Loop Roll** (`MiniMaxH3LoopyLoopRoll`) | Model patch: rolls the shared RoPE table per block (grouped or cycle schedule). Place **last** in the model chain, after LoRA/attention/memory patches. |
+| **Loopy Measure Alpha** (`MiniMaxH3LoopyMeasureAlpha`) | One-time probe of per-layer temporal control α (paper Eq. 8). Writes a JSON consumed by the roll node; anchor = argmax automatically. |
+| **Loop Trim Analyze** (`MiniMaxH3LoopTrimAnalyze`) | VIDEO in: scores every tail-trim count in a range (seam vs typical motion), localizes the largest ratio jump, outputs a markdown table + jump cut + recommended cut. |
+| **Loop Trim Apply** (`MiniMaxH3LoopTrimApply`) | VIDEO in: cuts N tail frames (one video) or a range of counts (a batch of videos, no concatenation). Audio is trimmed proportionally. |
+
+## Installation
+
+Clone into `ComfyUI/custom_nodes`:
+
+```bash
+cd ComfyUI/custom_nodes
+git clone https://github.com/Aubrey3281/ComfyUI-Loopy-H3.git
+```
+
+No extra Python dependencies (torch/numpy ship with ComfyUI). The optional
+`scripts/loop_export.py` CLI needs a system `ffmpeg`.
+
+## Quick start (seamless wallpaper)
+
+1. Open `examples/loopy_h3_fl2va_seamless_loop.json`.
+2. Load any image; it feeds **both** `first_frame` and `last_frame`.
+3. Queue (4 steps with the turbo LoRA), then trim the duplicated tail frame —
+   the decoded final frame equals the first one and would freeze the loop.
+   Use **Loop Trim Analyze** → **Loop Trim Apply** on the decoded video, or the
+   CLI below.
+
+### One-time: measure the anchor layer
+
+Open `examples/loopy_h3_measure_alphas.json` and queue (~10 min on a 64 GB card;
+fewer sigmas / lower resolution = faster). It writes `output/loopy_h3_alphas.json`
+and prints the top layers. Then set `Loopy Loop Roll → alphas` to that path
+(`schedule=grouped`, `anchor_block=-1` = argmax). Without alphas the node falls
+back to the `cycle` schedule.
+
+### Trim tools
+
+`Loop Trim Analyze` reports, per candidate cut count, the loop-boundary jump
+(`seam`) relative to ordinary inter-frame motion (`typical`, the median step):
+
+- `ratio ≈ 1` — the seam looks like ordinary motion (seamless)
+- `ratio >> 1` — visible jump; `ratio ≈ 0` — frozen near-duplicate frame
+
+Empirically the good cuts straddle the **largest ratio jump**: the low plateau
+before it is the near-static fl2va tail. The node marks that pair and recommends
+the better side. Feed the recommended count into **Loop Trim Apply**, or enable
+`batch` to render a range of cuts for visual comparison.
+
+### CLI alternative
+
+```bash
+python scripts/loop_export.py your_clip.mp4 --compare 0,1,2,3,4 --report-only
+```
+
+Drops the duplicated tail, prints the same table with jump localization, and
+(optionally without `--report-only`) writes one loop-ready mp4 per cut.
+
+## Node parameters (Loopy Loop Roll)
+
+| input | default | meaning |
+|---|---|---|
+| `enable` | true | passthrough when false |
+| `schedule` | grouped | `grouped` (paper, needs alphas) / `cycle` (official code) |
+| `alphas` | "" | path to the probe JSON or inline CSV; empty → cycle fallback |
+| `anchor_block` | -1 | -1 = auto (argmax α for grouped, layer 0 for cycle) |
+| `max_shift` | 0 | cycle only: 0 = uncapped schedule, >0 clamps the roll |
+| `roll_cond` | true | roll the first/last keyframe rows with their slots |
+| `roll_audio` | false | experimental: roll the target audio timeline too |
+| `blocks` | "" | which blocks roll, e.g. `1-49`; empty = all but the anchor |
+
+## Workflows
+
+- `examples/loopy_h3_fl2va_seamless_loop.json` — image → seamless loop (turbo 4-step chain with memory patches)
+- `examples/loopy_h3_measure_alphas.json` — one-time α probe
+
+Requires the MiniMax H3 models (DiT `minimax_h3_fl2va`, Qwen3-VL text encoder,
+video/audio VAEs) available from [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3),
+plus the `lightx2v` turbo LoRA for 4-step sampling (optional).
+
+## Credits
+
+- [Loopy](https://arxiv.org/abs/2608.23090) — Dong et al., TOG 2026 (WeChatCV / Tianjin University / HK PolyU)
+- [MiniMax H3](https://huggingface.co/Comfy-Org/MiniMax-H3) — MiniMax; ComfyUI core integration
+
+## License
+
+MIT

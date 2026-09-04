@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+# local-only assets (not part of the node)
+weights/
+loopy_official/
+output/
+*.mp4
+*.png

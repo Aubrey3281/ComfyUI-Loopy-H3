@@ -1,0 +1,2 @@
+# No extra Python dependencies: torch and numpy ship with ComfyUI.
+# Optional CLI (scripts/loop_export.py) uses a system ffmpeg binary.

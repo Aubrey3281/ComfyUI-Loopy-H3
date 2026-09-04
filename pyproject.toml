@@ -1,0 +1,13 @@
+[project]
+name = "comfyui-loopy-h3"
+version = "1.0.0"
+description = "Seamless looping video for MiniMax H3 (fl2va) - port of Loopy (arXiv 2608.23090): anchored looping RoPE shift, per-layer alpha probe, and loop trim analysis/apply tools"
+license = "MIT"
+requires-python = ">=3.10"
+
+[project.urls]
+Repository = "https://github.com/Aubrey3281/ComfyUI-Loopy-H3"
+
+[tool.comfy]
+PublisherId = "aubrey3281"
+DisplayName = "Loopy H3 Seamless Loop"
