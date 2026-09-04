@@ -1,5 +1,8 @@
 # ComfyUI-Loopy-H3
 
+
+[中文](README_ZH.md)
+
 Seamless looping video for **MiniMax H3** (fl2va) in ComfyUI — a port of
 [Loopy: Seamless Video Loop Generation via Anchored Looping Shift of Positional
 Embedding](https://arxiv.org/abs/2608.23090) ([WeChatCV/Loopy](https://github.com/WeChatCV/Loopy)).
@@ -70,7 +73,7 @@ No extra Python dependencies (torch/numpy ship with ComfyUI). The optional
 
 ### One-time: measure the anchor layer
 
-Open `examples/loopy_h3_measure_alphas.json` and queue (~10 min on a 64 GB card;
+Open `examples/loopy_h3_measure_alphas.json` and queue (~10 min on 170HX;
 fewer sigmas / lower resolution = faster). It writes `output/loopy_h3_alphas.json`
 and prints the top layers. Then set `Loopy Loop Roll → alphas` to that path
 (`schedule=grouped`, `anchor_block=-1` = argmax). Without alphas the node falls
@@ -114,7 +117,7 @@ Drops the duplicated tail, prints the same table with jump localization, and
 ## Workflows
 
 - `examples/loopy_h3_fl2va_seamless_loop.json` — image → seamless loop (turbo 4-step chain with memory patches)
-- `examples/loopy_h3_measure_alphas.json` — one-time α probe
+- `examples/loopy_h3_measure_alphas.json` — one-time α probe,already measured to layer 0
 
 Requires the MiniMax H3 models (DiT `minimax_h3_fl2va`, Qwen3-VL text encoder,
 video/audio VAEs) available from [Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3),

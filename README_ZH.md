@@ -29,7 +29,7 @@ git clone https://github.com/Aubrey3281/ComfyUI-Loopy-H3.git
 ## 使用
 
 见 `examples/`：`loopy_h3_fl2va_seamless_loop.json`（同图接首尾帧生成循环壁纸）、
-`loopy_h3_measure_alphas.json`（一次性 α 探测）。同图首尾帧生成的视频最后一帧与首帧
+`loopy_h3_measure_alphas.json`（一次性 α 探测，H3 实测为第 0 层）。同图首尾帧生成的视频最后一帧与首帧
 重复，用 Trim Analyze/Apply 裁掉即可完美循环。
 
 需 MiniMax H3 模型（[Comfy-Org/MiniMax-H3](https://huggingface.co/Comfy-Org/MiniMax-H3)），
