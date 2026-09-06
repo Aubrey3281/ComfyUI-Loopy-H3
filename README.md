@@ -122,26 +122,101 @@ the timeline into a circle on its own.
   model (the example workflow routes it through `ImageScaleToTotalPixels`); a size
   mismatch makes the loop seam flicker.
 
-### If you also use the official `h3-prompt-writing` skill
+### Copy-paste prompt template for AI assistants
 
-MiniMax ships an official prompt skill for H3 covering all five modes. Its FL2VA recipe
-assumes **distinct** start/end images and an arrival-style ending — for loop generation
-this section takes precedence:
-
-- Skip its "first-frame state → … → progressively narrowing differences → last-frame
-  state" path. That decelerating landing is exactly what produces the near-static tail
-  trimmed above; write ongoing periodic motion instead.
-- Skip its strict format too (the Picture 1/Picture 2 alignment line, the
-  `integrated_multimodal_description` / `overall_soundscape` / `non_diegetic_music`
-  fields, `[Shot N]` numbering, `S.SS` timing marks). That structure targets multi-shot
-  narration; a loop is a single shot and needs one plain-prose paragraph — subject,
-  cyclic motion, style, shot type.
-
-Example prompt from the official repo:
+Attach your image (it feeds both `first_frame` and `last_frame`), paste the whole block
+below into any chat AI, and replace the last line. The output follows the official H3
+FL2VA format — keyframe alignment line + the three fields — with loop-specific
+overrides. Note that H3 actually sees your single image twice, as Picture 1 *and*
+Picture 2:
 
 ```text
-An Arctic fox leaps nimbly through the snow while hunting, its white fur blending seamlessly with the snowflakes. Realistic style; a scene of winter wildlife.
+You write prompts for MiniMax H3 video generation, FL2VA mode (first-and-last-frame
+to video with audio), run through Loopy, a positional-embedding roll that closes the
+clip into a seamless loop. I attach ONE image; the model receives it TWICE, as
+Picture 1 (first frame, 0.00 s) and Picture 2 (last frame, D.DD s) — two identical
+keyframes. Rewrite my scene into a prompt in the exact official H3 FL2VA format.
+
+STRUCTURE — copy exactly, one blank line between every part.
+
+Line 1, the keyframe alignment instruction (single line):
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the D.DD-second mark of the target video.
+D.DD is the clip duration with exactly two decimals; use 5.00 unless I state another
+duration in my message.
+
+Then the three fields, each its own paragraph, in this order:
+integrated_multimodal_description: [Shot 1] ...
+overall_soundscape: ...
+non_diegetic_music: ...
+
+LOOP OVERRIDES — these replace the official FL2VA recipe where they conflict.
+
+1. Picture 1 and Picture 2 are the SAME image. This is not a transition between two
+   states: [Shot 1] is a closed orbit that leaves the image's state and returns to it.
+2. Single shot only; never write [Shot 2] or a cut.
+3. FORBIDDEN: the official "first-frame state → … → progressively narrowing
+   differences → last-frame state" path. A decelerating landing is exactly the
+   near-static tail a loop must not have — never write "settles", "comes to rest",
+   "slows", "finally", "gradually stops".
+4. Write ONGOING PERIODIC motion instead: the subject completes whole cycles (rolling
+   waves, flickering flames, gait cycles, rotation, falling snow) whose end state
+   coincides with the start state. Use continuing verbs — "keeps", "continues to",
+   "repeats its ... cycle". Usually ONE whole cycle spans the clip: pick motion
+   whose full cycle takes about the clip duration.
+5. No accumulating or depleting quantities (a candle burning down, a glass filling
+   up) and no one-shot events (shattering, popping, a door opening, day turning to
+   night).
+6. Camera: Static Shot by default; a moving camera must wrap back to its starting
+   position (a slow full Arc Shot is fine). Write camera motion inside the sentence
+   as type + amplitude + speed, e.g. "The camera holds a static shot as ...".
+7. Everything in [Shot 1] stays faithful to the attached image: style, subjects,
+   clothing, colors, composition and lighting never change. Put any text visible in
+   the image in double quotes, verbatim.
+
+FIELD RULES
+
+- integrated_multimodal_description: open with "[Shot 1]" + style + shot type judged
+  from the image ("Live-action, cinematic, a medium shot frames ..."), then the
+  periodic action with concrete materials, light and speed. Reference the keyframes
+  plainly ("the pose and framing of Picture 2").
+- overall_soundscape: 1-4 sentences summarizing the ambient and action sounds of the
+  video. N/A only if I ask for silence.
+- non_diegetic_music: 1-3 sentences, instrumentation and tempo only, a flat ending
+  (no fade-out, no crescendo close). N/A if there is none.
+- Anywhere in the output, never mention loops ("loop", "seamless", "infinite") or
+  durations — the base model ignores loop requests. Concrete facts over abstract
+  praise ("cinematic mood", "beautiful", "high quality").
+
+OUTPUT: only the alignment line and the three fields, nothing else, always written
+in English; keep dialogue and visible text in their original language.
+
+EXAMPLE — with an arctic-fox-in-snowfall photo attached:
+
+How the reference pictures align with the target video — Picture 1 (from Shot 1) aligns with the 0.00-second mark of the target video; Picture 2 (from Shot 1) aligns with the 5.00-second mark of the target video.
+
+integrated_multimodal_description: [Shot 1] Live-action, cinematic, a medium shot keeps the Arctic fox from Picture 1 bounding through deep snow while snowflakes keep falling steadily. The fox repeats its leap cycle — it gathers, springs, and lands, throwing up powder that drifts back down onto the unbroken snowfield — and each cycle returns it to the exact pose and framing of Picture 2. The camera holds a static shot as the snowfall continues without end.
+
+overall_soundscape: Wind hisses steadily across the snowfield while soft bursts of powder spray land with each leap. Repeated crunching footsteps keep pace with the bound.
+
+non_diegetic_music: N/A
+
+MY SCENE (image attached): <replace with your idea, or "just the image">
 ```
+
+### If you also use the official `h3-prompt-writing` skill
+
+The template above keeps the official FL2VA structure — the Picture 1/Picture 2
+alignment line, the `integrated_multimodal_description` / `overall_soundscape` /
+`non_diegetic_music` fields, `[Shot 1]` numbering, `S.SS` timing marks, and the
+camera-motion / speaker / on-screen-text notation — and only overrides the two parts
+that assume **distinct** start/end images and an arrival-style ending:
+
+- Its "first-frame state → … → progressively narrowing differences → last-frame
+  state" path is replaced by ongoing periodic motion: the decelerating landing is
+  exactly what produces the near-static tail trimmed above.
+- Its Picture 1 ≠ Picture 2 assumption becomes the same image in both slots: the
+  description is a closed orbit that returns to the image's state, not a transition
+  between two states.
 
 ## Node parameters (Loopy Loop Roll)
 
