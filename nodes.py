@@ -54,7 +54,7 @@ def _slots_from_t(t_values, video_t0, latent_t):
     t is in rescaled ticks (1 audio-latent tick = 1/40 s); a pixel frame is
     FRAME_RESCALE ticks and token k starts at FRAME_RESCALE * starts[k].
     """
-    px = torch.round((t_values - video_t0) / FRAME_RESCALE).to(torch.long)
+    px = torch.round((t_values - video_t0) / FRAME_RESCALE).to(torch.long).cpu()
     ends = torch.tensor(_pixel_ends(latent_t), dtype=torch.long)
     return torch.searchsorted(ends, px, side="right").clamp_(max=latent_t - 1)
 
